@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Surf Hague — Siouville & Sciotot</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --orange: #f59e0b;
+      --orange-bg: rgba(245, 158, 11, 0.16);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 580px; margin: 0 auto; padding-bottom: 44px; }
+
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
+    h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    h1 span { color: var(--blue); }
+    .cache-info { font-size: 0.76rem; color: var(--muted); margin-bottom: 12px; }
+    .refresh-btn {
+      background: var(--card); border: 1px solid var(--card-light); color: var(--text);
+      padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; cursor: pointer; white-space: nowrap;
+    }
+
+    .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .segmented {
+      display: flex; background: var(--card); border-radius: 12px; padding: 4px; gap: 4px;
+    }
+    .segmented button {
+      flex: 1; background: transparent; border: none; color: var(--muted);
+      padding: 9px 6px; border-radius: 9px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .segmented button.active { background: var(--blue); color: #0f172a; }
+    .label-small { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+
+    .verdict { border-radius: 16px; padding: 18px; margin-bottom: 16px; border: 1px solid transparent; }
+    .verdict.good { background: var(--green-bg); border-color: var(--green); }
+    .verdict.mid { background: var(--orange-bg); border-color: var(--orange); }
+    .verdict.bad { background: var(--red-bg); border-color: var(--red); }
+    .verdict-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
+    .verdict-sub { font-size: 0.9rem; color: #e2e8f0; line-height: 1.4; }
+    .reliability {
+      display: inline-block; margin-top: 8px; font-size: 0.75rem; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.55); color: var(--blue);
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; }
+    .card-title { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .card-value { font-size: 1.35rem; font-weight: 800; }
+    .card-note { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .wind-arrow { display: inline-block; font-size: 1.1rem; margin-left: 6px; transition: transform 0.2s; }
+
+    .tide-card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+    .tide-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .tide-btn {
+      background: var(--blue); color: #0f172a; text-decoration: none; font-weight: 700;
+      font-size: 0.84rem; padding: 9px 12px; border-radius: 10px; white-space: nowrap;
+    }
+    .tide-summary { font-size: 0.9rem; line-height: 1.45; margin-bottom: 10px; }
+    details summary { cursor: pointer; font-size: 0.82rem; color: var(--blue); font-weight: 600; }
+    .tide-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .tide-form label { display: flex; flex-direction: column; font-size: 0.74rem; color: var(--muted); gap: 4px; }
+    .tide-form input {
+      background: var(--bg); color: var(--text); border: 1px solid var(--card-light);
+      border-radius: 8px; padding: 7px 8px; font-size: 0.85rem;
+    }
+    .save-tide-btn {
+      grid-column: 1 / -1; background: var(--card-light); color: var(--text); border: none;
+      border-radius: 8px; padding: 9px; font-weight: 700; cursor: pointer; font-size: 0.85rem;
+    }
+
+    .slots { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+    .slots h2 { font-size: 0.95rem; margin-bottom: 10px; }
+    .slot-row {
+      display: grid; grid-template-columns: 52px 1fr 1fr 78px; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.15); font-size: 0.86rem;
+    }
+    .slot-row:last-child { border-bottom: none; }
+    .badge { text-align: center; font-size: 0.75rem; font-weight: 700; padding: 3px 6px; border-radius: 6px; }
+    .badge.good { background: var(--green-bg); color: var(--green); }
+    .badge.mid { background: var(--orange-bg); color: var(--orange); }
+    .badge.bad { background: var(--red-bg); color: var(--red); }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .compare-card { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid var(--card-light); }
+    .compare-card h3 { font-size: 1rem; margin-bottom: 8px; }
+    .compare-stat { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    .compare-stat strong { color: var(--text); }
+
+    .status-msg { text-align: center; color: var(--muted); padding: 28px 10px; font-size: 0.95rem; }
+    .error-box { background: var(--red-bg); border: 1px solid var(--red); padding: 14px; border-radius: 12px; font-size: 0.9rem; margin-bottom: 16px; }
+    footer { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Surf <span>La Hague</span></h1>
+    <button class="refresh-btn" id="refreshBtn">↻ Actualiser</button>
+  </header>
+  <div class="cache-info" id="cacheInfo">Cache : vérification...</div>
+
+  <div class="controls">
+    <div>
+      <div class="label-small">Spot</div>
+      <div class="segmented" id="spotSelector">
+        <button data-spot="siouville" class="active">Siouville</button>
+        <button data-spot="sciotot">Sciotot</button>
+        <button data-spot="compare">Comparer</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label-small">Niveau du surfeur</div>
+      <div class="segmented" id="levelSelector">
+        <button data-level="debutant" class="active">Débutant</button>
+        <button data-level="intermediaire">Intermédiaire</button>
+        <button data-level="confirme">Confirmé</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label-small">Prévision (3 jours)</div>
+      <div class="segmented" id="daySelector">
+        <button data-day="0" class="active">Aujourd'hui</button>
+        <button data-day="1">Demain</button>
+        <button data-day="2">J+2</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="content">
+    <div class="status-msg">Chargement des conditions en direct...</div>
+  </div>
+
+  <footer>
+    Houle & vent : Open-Meteo (cache 60 min). Marées : port de Diélette (maree.info/37).<br>
+    Vérifiez toujours les conditions réelles depuis la plage avant de vous mettre à l'eau.
+	Icône : <a href="https://fr.vecteezy.com/vecteur-libre/surf">Surf Vecteurs par Vecteezy</a>
+  </footer>
+
+  <script>
+    const CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes
+
+    const SPOTS = {
+      siouville: {
+        name: "Siouville-Hague",
+        lat: 49.55,
+        lon: -1.84,
+        offshoreMin: 70, offshoreMax: 160,
+        onshoreMin: 235, onshoreMax: 330,
+        tidePort: "Diélette",
+        tideUrl: "https://maree.info/37"
+      },
+      sciotot: {
+        name: "Sciotot",
+        lat: 49.51,
+        lon: -1.83,
+        offshoreMin: 45, offshoreMax: 135,
+        onshoreMin: 215, onshoreMax: 315,
+        tidePort: "Diélette",
+        tideUrl: "https://maree.info/37"
+      }
+    };
+
+    const LEVELS = {
+      debutant: { label: "Débutant (~10 cours)", minH: 0.45, idealMinH: 0.5, idealMaxH: 1.15, maxH: 1.35, minPeriod: 6.5, maxWindGood: 16, maxWindOk: 24 },
+      intermediaire: { label: "Intermédiaire", minH: 0.7, idealMinH: 0.85, idealMaxH: 1.9, maxH: 2.3, minPeriod: 8, maxWindGood: 20, maxWindOk: 28 },
+      confirme: { label: "Confirmé", minH: 1.0, idealMinH: 1.3, idealMaxH: 3.2, maxH: 4.0, minPeriod: 9, maxWindGood: 25, maxWindOk: 35 }
+    };
+
+    const RELIABILITY = [
+      "Fiabilité : Très bonne (J0)",
+      "Fiabilité : Bonne (J+1)",
+      "Fiabilité : Moyenne / Tendance (J+2)"
+    ];
+
+    let state = {
+      spot: localStorage.getItem("surf_spot") || "siouville",
+      level: localStorage.getItem("surf_level") || "debutant",
+      day: 0,
+      data: {},
+      fetchedAt: {}
+    };
+
+    function degToCardinal(deg) {
+      const dirs = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+      return dirs[Math.round(((deg % 360) / 45)) % 8];
+    }
+
+    function inRange(angle, min, max) {
+      return angle >= min && angle <= max;
+    }
+
+    function getWindQuality(spotKey, windSpeed, windDir) {
+      const spot = SPOTS[spotKey];
+      if (windSpeed < 10) return { label: "Glassy / Très faible", type: "good" };
+      if (inRange(windDir, spot.offshoreMin, spot.offshoreMax)) return { label: "Offshore (vent de terre)", type: "good" };
+      if (inRange(windDir, spot.onshoreMin, spot.onshoreMax)) return { label: "Onshore (vent de mer)", type: "bad" };
+      return { label: "Cross-shore (travers)", type: "mid" };
+    }
+
+    function evaluateCondition(spotKey, levelKey, height, period, windSpeed, windDir) {
+      const cfg = LEVELS[levelKey];
+      const windQ = getWindQuality(spotKey, windSpeed, windDir);
+      let score = 0;
+      const reasons = [];
+
+      if (height < cfg.minH) { score -= 2; reasons.push(`Vagues petites (${height.toFixed(1)} m).`); }
+      else if (height > cfg.maxH) { score -= 3; reasons.push(`Trop gros (${height.toFixed(1)} m) pour ce niveau.`); }
+      else if (height >= cfg.idealMinH && height <= cfg.idealMaxH) { score += 2; reasons.push(`Taille idéale (${height.toFixed(1)} m).`); }
+      else { reasons.push(`Taille praticable (${height.toFixed(1)} m).`); }
+
+      if (period >= cfg.minPeriod + 2) score += 1;
+      else if (period < cfg.minPeriod) { score -= 1; reasons.push(`Période courte (${period.toFixed(0)} s).`); }
+
+      if (windQ.type === "good" && windSpeed <= cfg.maxWindOk) { score += 2; reasons.push(`Vent favorable (${windQ.label.toLowerCase()}).`); }
+      else if (windQ.type === "bad" && windSpeed > cfg.maxWindGood) { score -= 2; reasons.push(`Vent de mer gênant (${Math.round(windSpeed)} km/h).`); }
+      else if (windSpeed > cfg.maxWindOk) { score -= 2; reasons.push(`Vent fort (${Math.round(windSpeed)} km/h).`); }
+      else { reasons.push(`Vent modéré (${windQ.label.toLowerCase()}).`); }
+
+      if (score >= 3) return { status: "good", badge: "Top", title: "🟢 Conditions idéales", note: reasons.join(" ") };
+      if (score >= 0) return { status: "mid", badge: "Moyen", title: "🟠 Surfable mais imparfait", note: reasons.join(" ") };
+      return { status: "bad", badge: "Éviter", title: "🔴 Conditions difficiles", note: reasons.join(" ") };
+    }
+
+    function readCache(spotKey) {
+      try {
+        const raw = localStorage.getItem(`surf_cache_${spotKey}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed.ts || !Array.isArray(parsed.hours)) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeCache(spotKey, hours) {
+      const ts = Date.now();
+      localStorage.setItem(`surf_cache_${spotKey}`, JSON.stringify({ ts, hours }));
+      return ts;
+    }
+
+    async function fetchSpotData(spotKey, force = false) {
+      if (!force) {
+        const cached = readCache(spotKey);
+        if (cached && (Date.now() - cached.ts) < CACHE_TTL_MS) {
+          state.data[spotKey] = cached.hours;
+          state.fetchedAt[spotKey] = cached.ts;
+          return;
+        }
+      }
+
+      const s = SPOTS[spotKey];
+      const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${s.lat}&longitude=${s.lon}&hourly=wave_height,wave_period,wave_direction&forecast_days=3&timezone=Europe%2FParis`;
+      const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh&forecast_days=3&timezone=Europe%2FParis`;
+
+      const [marineRes, weatherRes] = await Promise.all([fetch(marineUrl), fetch(weatherUrl)]);
+      if (!marineRes.ok || !weatherRes.ok) throw new Error("Impossible de joindre Open-Meteo.");
+
+      const marine = await marineRes.json();
+      const weather = await weatherRes.json();
+
+      const hours = marine.hourly.time.map((t, i) => ({
+        time: t,
+        hour: parseInt(t.slice(11, 13), 10),
+        date: t.slice(0, 10),
+        waveHeight: marine.hourly.wave_height[i] ?? 0,
+        wavePeriod: marine.hourly.wave_period[i] ?? 0,
+        waveDir: marine.hourly.wave_direction[i] ?? 0,
+        windSpeed: weather.hourly.wind_speed_10m[i] ?? 0,
+        windDir: weather.hourly.wind_direction_10m[i] ?? 0
+      }));
+
+      state.data[spotKey] = hours;
+      state.fetchedAt[spotKey] = writeCache(spotKey, hours);
+    }
+
+    function updateCacheBanner() {
+      const ts = state.fetchedAt.siouville || state.fetchedAt.sciotot;
+      const el = document.getElementById("cacheInfo");
+      if (!ts) { el.textContent = "Cache : aucune donnée enregistrée"; return; }
+      const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+      const timeStr = new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      el.textContent = `Cache actif (60 min) · Dernière maj : ${timeStr} (il y a ${mins} min)`;
+    }
+
+    function getDayDate(dayIndex) {
+      const hours = state.data.siouville || state.data.sciotot || [];
+      const row = hours[dayIndex * 24];
+      return row ? row.date : new Date(Date.now() + dayIndex * 86400000).toISOString().slice(0, 10);
+    }
+
+    function getTideForDate(dateStr) {
+      try {
+        return JSON.parse(localStorage.getItem(`tide_dielette_${dateStr}`) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function renderTideCard(dateStr) {
+      const t = getTideForDate(dateStr);
+      const summary = (t.bm1 || t.pm1 || t.coeff)
+        ? `<strong>${dateStr}</strong> · BM: <strong>${t.bm1 || "—"}</strong> / <strong>${t.bm2 || "—"}</strong> · PM: <strong>${t.pm1 || "—"}</strong> / <strong>${t.pm2 || "—"}</strong> · Coeff: <strong>${t.coeff || "—"}</strong>`
+        : `Aucune marée saisie pour <strong>${dateStr}</strong>. Ouvrez Diélette ou saisissez les horaires du jour.`;
+
+      return `
+        <div class="tide-card">
+          <div class="tide-top">
+            <div>
+              <div class="card-title">Marées & Coefficient — Port de Diélette</div>
+              <div class="tide-summary">${summary}</div>
+            </div>
+            <a class="tide-btn" href="https://maree.info/37" target="_blank" rel="noopener">Diélette ↗</a>
+          </div>
+          <details>
+            <summary>Saisir / modifier les marées du jour (partagé sur cet appareil)</summary>
+            <form class="tide-form" onsubmit="saveTide(event, '${dateStr}')">
+              <label>BM 1 <input name="bm1" placeholder="06:45" value="${t.bm1 || ""}"></label>
+              <label>PM 1 <input name="pm1" placeholder="12:50" value="${t.pm1 || ""}"></label>
+              <label>Coeff <input name="coeff" placeholder="72" value="${t.coeff || ""}"></label>
+              <label>BM 2 <input name="bm2" placeholder="19:10" value="${t.bm2 || ""}"></label>
+              <label>PM 2 <input name="pm2" placeholder="01:15" value="${t.pm2 || ""}"></label>
+              <label>&nbsp;<button class="save-tide-btn" type="submit">Enregistrer</button></label>
+            </form>
+          </details>
+        </div>
+      `;
+    }
+
+    window.saveTide = function (e, dateStr) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        bm1: fd.get("bm1").trim(),
+        pm1: fd.get("pm1").trim(),
+        bm2: fd.get("bm2").trim(),
+        pm2: fd.get("pm2").trim(),
+        coeff: fd.get("coeff").trim()
+      };
+      localStorage.setItem(`tide_dielette_${dateStr}`, JSON.stringify(payload));
+      render();
+    };
+
+    function getDaySlots(spotKey, dayIndex) {
+      const dayHours = (state.data[spotKey] || []).slice(dayIndex * 24, dayIndex * 24 + 24);
+      return [8, 11, 14, 17, 20].map(h => dayHours.find(x => x.hour === h)).filter(Boolean);
+    }
+
+    function getMainHour(spotKey, dayIndex) {
+      const dayHours = (state.data[spotKey] || []).slice(dayIndex * 24, dayIndex * 24 + 24);
+      if (dayIndex === 0) return dayHours.find(x => x.hour === new Date().getHours()) || dayHours[12] || dayHours[0];
+      return dayHours.find(x => x.hour === 14) || dayHours[12] || dayHours[0];
+    }
+
+    function renderSingleSpot(spotKey) {
+      const spot = SPOTS[spotKey];
+      const main = getMainHour(spotKey, state.day);
+      if (!main) return `<div class="status-msg">Aucune donnée disponible.</div>`;
+
+      const evalMain = evaluateCondition(spotKey, state.level, main.waveHeight, main.wavePeriod, main.windSpeed, main.windDir);
+      const windQ = getWindQuality(spotKey, main.windSpeed, main.windDir);
+      const slotsHtml = getDaySlots(spotKey, state.day).map(s => {
+        const ev = evaluateCondition(spotKey, state.level, s.waveHeight, s.wavePeriod, s.windSpeed, s.windDir);
+        return `<div class="slot-row"><strong>${String(s.hour).padStart(2, "0")}h</strong><span>${s.waveHeight.toFixed(1)} m · ${s.wavePeriod.toFixed(0)} s</span><span>${Math.round(s.windSpeed)} km/h ${degToCardinal(s.windDir)}</span><span class="badge ${ev.status}">${ev.badge}</span></div>`;
+      }).join("");
+
+      return `
+        <div class="verdict ${evalMain.status}">
+          <div class="verdict-title">${evalMain.title}</div>
+          <div class="verdict-sub"><strong>${spot.name}</strong> (${main.date} à ${String(main.hour).padStart(2, "0")}h) — ${evalMain.note}</div>
+          <span class="reliability">${RELIABILITY[state.day]}</span>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <div class="card-title">Vagues (Houle)</div>
+            <div class="card-value">${main.waveHeight.toFixed(1)} m</div>
+            <div class="card-note">Période : ${main.wavePeriod.toFixed(0)} s · Dir. ${degToCardinal(main.waveDir)}</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Vent</div>
+            <div class="card-value">${Math.round(main.windSpeed)} km/h <span class="wind-arrow" style="transform: rotate(${main.windDir + 180}deg)">↑</span></div>
+            <div class="card-note">${degToCardinal(main.windDir)} · ${windQ.label}</div>
+          </div>
+        </div>
+        ${renderTideCard(main.date)}
+        <div class="slots"><h2>Créneaux (${LEVELS[state.level].label})</h2>${slotsHtml}</div>
+      `;
+    }
+
+    function renderCompare() {
+      const mSio = getMainHour("siouville", state.day);
+      const mSci = getMainHour("sciotot", state.day);
+      if (!mSio || !mSci) return `<div class="status-msg">Données incomplètes.</div>`;
+
+      const evSio = evaluateCondition("siouville", state.level, mSio.waveHeight, mSio.wavePeriod, mSio.windSpeed, mSio.windDir);
+      const evSci = evaluateCondition("sciotot", state.level, mSci.waveHeight, mSci.wavePeriod, mSci.windSpeed, mSci.windDir);
+      const card = (name, m, ev, key) => `
+        <div class="compare-card">
+          <h3>${name}</h3>
+          <div class="badge ${ev.status}" style="display:inline-block;margin-bottom:8px;">${ev.title}</div>
+          <div class="compare-stat">Vagues : <strong>${m.waveHeight.toFixed(1)} m</strong> (${m.wavePeriod.toFixed(0)} s)</div>
+          <div class="compare-stat">Vent : <strong>${Math.round(m.windSpeed)} km/h ${degToCardinal(m.windDir)}</strong></div>
+          <div class="compare-stat">${getWindQuality(key, m.windSpeed, m.windDir).label}</div>
+        </div>`;
+
+      return `
+        <div style="margin-bottom:10px;"><span class="reliability">${RELIABILITY[state.day]} · ${mSio.date}</span></div>
+        <div class="compare-grid">${card("Siouville", mSio, evSio, "siouville")}${card("Sciotot", mSci, evSci, "sciotot")}</div>
+        ${renderTideCard(mSio.date)}
+      `;
+    }
+
+    function updateActiveButtons() {
+      document.querySelectorAll("#spotSelector button").forEach(b => b.classList.toggle("active", b.dataset.spot === state.spot));
+      document.querySelectorAll("#levelSelector button").forEach(b => b.classList.toggle("active", b.dataset.level === state.level));
+      document.querySelectorAll("#daySelector button").forEach(b => b.classList.toggle("active", Number(b.dataset.day) === state.day));
+    }
+
+    function render() {
+      updateActiveButtons();
+      updateCacheBanner();
+      const content = document.getElementById("content");
+      content.innerHTML = state.spot === "compare" ? renderCompare() : renderSingleSpot(state.spot);
+    }
+
+    async function loadAll(force = false) {
+      const content = document.getElementById("content");
+      content.innerHTML = `<div class="status-msg">Chargement des conditions (cache 60 min)...</div>`;
+      try {
+        await Promise.all([fetchSpotData("siouville", force), fetchSpotData("sciotot", force)]);
+        render();
+      } catch (err) {
+        content.innerHTML = `<div class="error-box">Erreur : ${err.message}</div>`;
+      }
+    }
+
+    document.getElementById("spotSelector").addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      state.spot = e.target.dataset.spot;
+      localStorage.setItem("surf_spot", state.spot);
+      render();
+    });
+    document.getElementById("levelSelector").addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      state.level = e.target.dataset.level;
+      localStorage.setItem("surf_level", state.level);
+      render();
+    });
+    document.getElementById("daySelector").addEventListener("click", e => {
+      if (e.target.tagName !== "BUTTON") return;
+      state.day = Number(e.target.dataset.day);
+      render();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", () => loadAll(true));
+
+    loadAll(false);
+  </script>
+</body>
+</html>
